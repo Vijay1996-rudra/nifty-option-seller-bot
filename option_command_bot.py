@@ -20,6 +20,7 @@ TOTP_SECRET = os.getenv("MSTOCK_TOTP_SECRET")
 TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 AUTHORIZED_CHAT_ID = str(os.getenv("TELEGRAM_CHAT_ID", "5869558078")).strip()
 
+TG_BASE_URL = f"https://telegram.org{TG_TOKEN}"
 IST = pytz.timezone('Asia/Kolkata')
 LOG_FILE = "option_paper_log.csv"
 LAST_UPDATE_ID = 0
@@ -37,7 +38,7 @@ def send_telegram(msg):
     if not TG_TOKEN:
         print("Error: TELEGRAM_BOT_TOKEN missing!")
         return
-    url = f"https://telegram.org{TG_TOKEN}/sendMessage"
+    url = f"{TG_BASE_URL}/sendMessage"
     payload = {
         "chat_id": AUTHORIZED_CHAT_ID,
         "text": f"🛡️ *[OPTION BOT 4.1]*\n{msg}",
@@ -209,7 +210,7 @@ def flush_old_updates():
     global LAST_UPDATE_ID
     if not TG_TOKEN:
         return
-    url = f"https://telegram.org{TG_TOKEN}/getUpdates"
+    url = f"{TG_BASE_URL}/getUpdates"
     try:
         res = requests.get(url, timeout=5).json()
         results = res.get("result", [])
@@ -222,7 +223,7 @@ def poll_telegram():
     global LAST_UPDATE_ID
     if not TG_TOKEN:
         return
-    url = f"https://telegram.org{TG_TOKEN}/getUpdates?offset={LAST_UPDATE_ID + 1}&timeout=2"
+    url = f"{TG_BASE_URL}/getUpdates?offset={LAST_UPDATE_ID + 1}&timeout=2"
     try:
         res = requests.get(url, timeout=5).json()
         for update in res.get("result", []):
