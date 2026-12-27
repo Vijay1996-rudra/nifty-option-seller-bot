@@ -5,9 +5,6 @@ on:
     - cron: '55 3 * * 1-5'
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   run-option-bot:
     runs-on: ubuntu-latest
@@ -33,12 +30,4 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python option_command_bot.py
-
-      - name: Save Paper Trade CSV Log
-        if: always()
-        run: |
-          git config --local user.email "bot@github.com"
-          git config --local user.name "OptionBot"
-          git add option_paper_log.csv || true
-          git commit -m "Update Option Paper Log" || true
-          git push || true
+        
