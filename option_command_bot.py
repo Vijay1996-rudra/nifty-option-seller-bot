@@ -20,7 +20,8 @@ TOTP_SECRET = os.getenv("MSTOCK_TOTP_SECRET")
 TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 AUTHORIZED_CHAT_ID = str(os.getenv("TELEGRAM_CHAT_ID", "5869558078")).strip()
 
-TG_BASE_URL = f"https://telegram.org{TG_TOKEN}"
+TG_BASE_URL = "https://" + "api.telegram.org" + "/bot" + str(TG_TOKEN)
+
 IST = pytz.timezone('Asia/Kolkata')
 LOG_FILE = "option_paper_log.csv"
 LAST_UPDATE_ID = 0
