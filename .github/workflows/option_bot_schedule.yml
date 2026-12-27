@@ -1,0 +1,44 @@
+name: Nifty Option Selling Bot 4.1
+
+on:
+  schedule:
+    - cron: '55 3 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-option-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          pip install requests pandas pyotp pytz
+
+      - name: Run Option Selling Bot
+        env:
+          MSTOCK_API_KEY: ${{ secrets.MSTOCK_API_KEY }}
+          MSTOCK_USER_ID: ${{ secrets.MSTOCK_USER_ID }}
+          MSTOCK_PASSWORD: ${{ secrets.MSTOCK_PASSWORD }}
+          MSTOCK_TOTP_SECRET: ${{ secrets.MSTOCK_TOTP_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python option_command_bot.py
+
+      - name: Save Paper Trade CSV Log
+        if: always()
+        run: |
+          git config --local user.email "bot@github.com"
+          git config --local user.name "OptionBot"
+          git add option_paper_log.csv || true
+          git commit -m "Update Option Paper Log" || true
+          git push || true
