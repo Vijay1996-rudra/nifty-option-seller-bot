@@ -2,12 +2,19 @@ name: Nifty Option Selling Bot 4.1
 
 on:
   schedule:
+    - cron: '45 3 * * 1-5'
+    - cron: '50 3 * * 1-5'
     - cron: '55 3 * * 1-5'
   workflow_dispatch:
+
+concurrency:
+  group: option-bot-live-session
+  cancel-in-progress: false
 
 jobs:
   run-option-bot:
     runs-on: ubuntu-latest
+    timeout-minutes: 375
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -18,8 +25,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install Dependencies
-        run: |
-          pip install requests pandas pyotp pytz
+        run: pip install requests pytz
 
       - name: Run Option Selling Bot
         env:
@@ -30,4 +36,3 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python option_command_bot.py
-        
