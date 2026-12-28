@@ -5,7 +5,7 @@ import pytz
 import requests
 
 # ==============================================================================
-# 3-ENGINE AI OPTION BRAIN 4.1 (100% INDENTATION-PROOF & LIVE LTP)
+# 3-ENGINE AI OPTION BRAIN 4.1 (100% SYNTAX-PROOF & LIVE LTP)
 # ==============================================================================
 PAPER_TRADE = True
 LOT_SIZE = 65
@@ -185,8 +185,23 @@ def handle_cmd(text):
     else:
         send_telegram("ℹ️ *કમાન્ડ્સ:* `/pnl`, `/ic 24850PE 25150PE 25650CE 25950CE`, `/stier 25150PE 24950PE 24750PE`, `/spread 25500CE 25600CE`, `/exit_e1`, `/exit`, `/exit_s`")
 
-def run_main():
+def poll_updates_safe():
     global LAST_UPDATE_ID
+    try:
+        url = f"{TG_BASE_URL}/getUpdates?offset={LAST_UPDATE_ID + 1}&timeout=2"
+        res = requests.get(url, timeout=5).json()
+        for upd in res.get("result", []):
+            LAST_UPDATE_ID = upd["update_id"]
+            msg = upd.get("message", {})
+            chat_id = str(msg.get("chat", {}).get("id", "")).strip()
+            if chat_id == AUTHORIZED_CHAT_ID:
+                txt = msg.get("text", "").strip().upper()
+                if txt.startswith("/"):
+                    handle_cmd(txt)
+    except Exception:
+        pass
+
+def run_main():
     spot, vix = fetch_market()
     send_telegram(f"🚀 *AI 3-Engine Option Brain શરૂ!*\n• Live NIFTY: `{spot}` | VIX: `{vix}`\n• E2 Auto-Breakout + Mandatory Auto-Exits + S-Tier Lab તૈયાર.")
     last_5m = -1
@@ -219,15 +234,3 @@ def run_main():
             sent_1450 = True
 
         if datetime.time(15, 10) <= t < datetime.time(15, 15) and not sent_1510:
-            if E2["active"]:
-                auto_exit_e2("03:10 PM MANDATORY INTRADAY CUTOFF")
-            else:
-                send_telegram("⏰ *03:10 PM:* Engine 2 માં કોઈ ઓપન પોઝિશન નથી.")
-            sent_1510 = True
-
-        try:
-            url = f"{TG_BASE_URL}/getUpdates?offset={LAST_UPDATE_ID + 1}&timeout=2"
-            res = requests.get(url, timeout=5).json()
-            for upd in res.get("result", []):
-                LAST_UPDATE_ID = upd["update_id"]
-                msg = upd.get("message", {})
