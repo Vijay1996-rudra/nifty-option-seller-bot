@@ -4,9 +4,6 @@ import datetime
 import pytz
 import requests
 
-# ==============================================================================
-# 3-ENGINE AI OPTION BRAIN 4.1 (100% SYNTAX-PROOF & LIVE LTP)
-# ==============================================================================
 PAPER_TRADE = True
 LOT_SIZE = 65
 MSTOCK_CHARGE = 5.0
@@ -39,6 +36,7 @@ E3 = {
 }
 
 SPOT_HISTORY = []
+STATE = {"0930": False, "1450": False, "1510": False}
 
 def send_telegram(msg):
     if not TG_TOKEN:
@@ -78,27 +76,26 @@ def extract_num(s):
 def auto_exit_e2(reason):
     if not E2["active"]:
         return
-    send_telegram(f"🚨 *MANDATORY AUTO-EXIT (Engine 2 — {reason}):*\n• 1️⃣ પહેલા SELL લેગ બંધ | 2️⃣ પછી BUY હેજ બંધ.\n• Closed: `{E2['details']}`")
+    send_telegram(f"🚨 *MANDATORY AUTO-EXIT (Engine 2 — {reason}):*\n• 1️⃣ SELL બંધ | 2️⃣ BUY હેજ બંધ.\n• Closed: `{E2['details']}`")
     E2["active"] = False
     E2["details"] = f"AUTO-CLOSED ({reason})"
 
 def auto_exit_e1(reason):
     if not E1["active"]:
         return
-    send_telegram(f"🚨 *MANDATORY AUTO-EXIT (Engine 1 — {reason}):*\n• 1️⃣ પહેલા SELL લેગ્સ બંધ | 2️⃣ પછી BUY હેજ બંધ.\n• Closed: `{E1['details']}`")
+    send_telegram(f"🚨 *MANDATORY AUTO-EXIT (Engine 1 — {reason}):*\n• 1️⃣ SELL લેગ્સ બંધ | 2️⃣ BUY હેજ બંધ.\n• Closed: `{E1['details']}`")
     E1["active"] = False
     E1["details"] = f"AUTO-CLOSED ({reason})"
 
 def auto_exit_e3(reason):
     if not E3["active"]:
         return
-    send_telegram(f"🚨 *MANDATORY AUTO-EXIT (Engine 3 S-Tier — {reason}):*\n• 1️⃣ પહેલા 2 Lots SELL બંધ | 2️⃣ પછી 2 BUY હેજ બંધ.\n• Closed: `{E3['details']}`")
+    send_telegram(f"🚨 *MANDATORY AUTO-EXIT (Engine 3 S-Tier — {reason}):*\n• 1️⃣ 2 Lots SELL બંધ | 2️⃣ 2 BUY હેજ બંધ.\n• Closed: `{E3['details']}`")
     E3["active"] = False
     E3["details"] = f"AUTO-CLOSED ({reason})"
 
 def check_auto_engine2_and_guards(now_ist, spot, vix):
     t = now_ist.time()
-
     if E1["active"] and E1["adj_used"] < 1 and not E1["adj_alerted"]:
         if E1["short_pe"] > 0 and spot <= (E1["short_pe"] + 35):
             send_telegram(f"⚠️ *E1 ADJUSTMENT ALERT:* NIFTY `{spot}` (`{E1['short_pe']}PE` નજીક!)\nCall Side નીચે લાવવા `/adjust` કમાન્ડ મોકલો.")
@@ -117,13 +114,13 @@ def check_auto_engine2_and_guards(now_ist, spot, vix):
             s_leg, b_leg = f"{atm + 200}CE", f"{atm + 300}CE"
             E2.update({"active": True, "details": f"AUTO SELL {s_leg} / BUY {b_leg}", "auto_trades_today": 1})
             E2["charges"] += 38.0
-            send_telegram(f"⚡ *AUTO-ENTRY EXECUTED (Engine 2 — Bearish Breakdown):*\n• 1️⃣ BUY Hedge: `{b_leg}` | 2️⃣ SELL: `{s_leg}`\n• NIFTY: `{spot}` | SL: `-₹1,200` | Target: `+₹1,000`")
+            send_telegram(f"⚡ *AUTO-ENTRY (Engine 2 — Bearish Breakdown):*\n• 1️⃣ BUY: `{b_leg}` | 2️⃣ SELL: `{s_leg}`\n• NIFTY: `{spot}` | SL: `-₹1,200` | Target: `+₹1,000`")
 
         elif spot > ema_fast and move_5m >= 40:
             s_leg, b_leg = f"{atm - 200}PE", f"{atm - 300}PE"
             E2.update({"active": True, "details": f"AUTO SELL {s_leg} / BUY {b_leg}", "auto_trades_today": 1})
             E2["charges"] += 38.0
-            send_telegram(f"⚡ *AUTO-ENTRY EXECUTED (Engine 2 — Bullish Breakout):*\n• 1️⃣ BUY Hedge: `{b_leg}` | 2️⃣ SELL: `{s_leg}`\n• NIFTY: `{spot}` | SL: `-₹1,200` | Target: `+₹1,000`")
+            send_telegram(f"⚡ *AUTO-ENTRY (Engine 2 — Bullish Breakout):*\n• 1️⃣ BUY: `{b_leg}` | 2️⃣ SELL: `{s_leg}`\n• NIFTY: `{spot}` | SL: `-₹1,200` | Target: `+₹1,000`")
 
 def handle_cmd(text):
     parts = text.split()
@@ -201,36 +198,39 @@ def poll_updates_safe():
     except Exception:
         pass
 
+def check_scheduled_events(now_ist):
+    t = now_ist.time()
+    if datetime.time(9, 30) <= t < datetime.time(9, 35) and not STATE["0930"]:
+        spot, vix = fetch_market()
+        send_telegram(f"📊 *09:30 AM CHECK-IN:* Live NIFTY `{spot}` | VIX `{vix}` | આજે 29-Dec Expiry છે.")
+        STATE["0930"] = True
+    if datetime.time(14, 50) <= t < datetime.time(14, 55) and not STATE["1450"]:
+        spot, vix = fetch_market()
+        send_telegram(f"📊 *02:50 PM CHECK-IN:* Live NIFTY `{spot}` | VIX `{vix}` | જાન્યુઆરી Expiry માટે E1 (`/ic`) & E3 (`/stier`) ચેક કરવા Sahi App ચાર્ટ મોકલો.")
+        STATE["1450"] = True
+    if datetime.time(15, 10) <= t < datetime.time(15, 15) and not STATE["1510"]:
+        if E2["active"]:
+            auto_exit_e2("03:10 PM MANDATORY INTRADAY CUTOFF")
+        else:
+            send_telegram("⏰ *03:10 PM:* Engine 2 માં કોઈ ઓપન પોઝિશન નથી.")
+        STATE["1510"] = True
+
 def run_main():
     spot, vix = fetch_market()
     send_telegram(f"🚀 *AI 3-Engine Option Brain શરૂ!*\n• Live NIFTY: `{spot}` | VIX: `{vix}`\n• E2 Auto-Breakout + Mandatory Auto-Exits + S-Tier Lab તૈયાર.")
     last_5m = -1
-    sent_0930 = False
-    sent_1450 = False
-    sent_1510 = False
-
     while True:
         now = datetime.datetime.now(IST)
-        t = now.time()
-
-        if t >= datetime.time(15, 20):
+        if now.time() >= datetime.time(15, 20):
             send_telegram("🛑 *03:20 PM:* માર્કેટ બંધ. 3-Engine બોટ ઓટો-સ્ટોપ.")
             break
-
         if now.minute % 5 == 0 and now.minute != last_5m:
             last_5m = now.minute
-            spot, vix = fetch_market()
-            SPOT_HISTORY.append(spot)
-            check_auto_engine2_and_guards(now, spot, vix)
+            s, v = fetch_market()
+            SPOT_HISTORY.append(s)
+            check_auto_engine2_and_guards(now, s, v)
+        check_scheduled_events(now)
+        poll_updates_safe()
+        time.sleep(3)
 
-        if datetime.time(9, 30) <= t < datetime.time(9, 35) and not sent_0930:
-            spot, vix = fetch_market()
-            send_telegram(f"📊 *09:30 AM CHECK-IN:* Live NIFTY `{spot}` | VIX `{vix}` | આજે 29-Dec Expiry છે.")
-            sent_0930 = True
-
-        if datetime.time(14, 50) <= t < datetime.time(14, 55) and not sent_1450:
-            spot, vix = fetch_market()
-            send_telegram(f"📊 *02:50 PM CHECK-IN:* Live NIFTY `{spot}` | VIX `{vix}` | જાન્યુઆરી Expiry માટે E1 (`/ic`) & E3 (`/stier`) ચેક કરવા Sahi App ચાર્ટ મોકલો.")
-            sent_1450 = True
-
-        if datetime.time(15, 10) <= t < datetime.time(15, 15) and not sent_1510:
+run_main()
