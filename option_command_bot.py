@@ -5,10 +5,10 @@ import pytz
 import requests
 
 # ==============================================================================
-# 3-ENGINE AI OPTION BRAIN 4.1 (AUTO-ENTRY E2 + MANDATORY AUTO-EXIT + S-TIER LAB)
+# 3-ENGINE AI OPTION BRAIN 4.1 (100% INDENTATION-PROOF & LIVE LTP)
 # ==============================================================================
-PAPER_TRADE = True      # 31-Dec-2026 સુધી True (1-Jan-2027 થી False કરવું)
-LOT_SIZE = 65           # NIFTY 1 Lot = 65 Qty
+PAPER_TRADE = True
+LOT_SIZE = 65
 MSTOCK_CHARGE = 5.0
 
 TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -19,7 +19,6 @@ YF_BASE_URL = "https://" + "https://yahoo.com" + "/v8/finance/chart/"
 IST = pytz.timezone('Asia/Kolkata')
 LAST_UPDATE_ID = 0
 
-# 1. ENGINE 1: POSITIONAL 300-PT IRON CONDOR (1-Jan-2027 Real Money Engine)
 E1 = {
     "active": False, "details": "NONE",
     "short_pe": 0, "short_ce": 0,
@@ -27,14 +26,12 @@ E1 = {
     "sl": -2500.0, "target": 1702.0, "adj_used": 0, "adj_alerted": False
 }
 
-# 2. ENGINE 2: INTRADAY 100-PT CREDIT SPREAD (Auto-Entry on High-Score Breakout + Auto-Exit)
 E2 = {
     "active": False, "details": "NONE",
     "booked_gross": 533.0, "charges": 162.0,
     "sl": -1200.0, "target": 1000.0, "auto_trades_today": 0
 }
 
-# 3. ENGINE 3: S-TIER LAB (1:2 Hedged Ratio Spread — Separate Paper Calculation)
 E3 = {
     "active": False, "details": "NONE",
     "booked_gross": 0.0, "charges": 0.0,
@@ -102,7 +99,6 @@ def auto_exit_e3(reason):
 def check_auto_engine2_and_guards(now_ist, spot, vix):
     t = now_ist.time()
 
-    # 1. Engine 1 Boundary Guard Alert (જાતે બંધ નહીં કરે, ફક્ત Adjustment એલર્ટ આપશે)
     if E1["active"] and E1["adj_used"] < 1 and not E1["adj_alerted"]:
         if E1["short_pe"] > 0 and spot <= (E1["short_pe"] + 35):
             send_telegram(f"⚠️ *E1 ADJUSTMENT ALERT:* NIFTY `{spot}` (`{E1['short_pe']}PE` નજીક!)\nCall Side નીચે લાવવા `/adjust` કમાન્ડ મોકલો.")
@@ -111,7 +107,6 @@ def check_auto_engine2_and_guards(now_ist, spot, vix):
             send_telegram(f"⚠️ *E1 ADJUSTMENT ALERT:* NIFTY `{spot}` (`{E1['short_ce']}CE` નજીક!)\nPut Side ઉપર લાવવા `/adjust` કમાન્ડ મોકલો.")
             E1["adj_alerted"] = True
 
-    # 2. Engine 2 Auto-Entry (9:45–11:00 અથવા 12:00–1:30 વચ્ચે મજબૂત 5M બ્રેકઆઉટ પર)
     in_window = (datetime.time(9, 45) <= t <= datetime.time(11, 0)) or (datetime.time(12, 0) <= t <= datetime.time(13, 30))
     if in_window and not E2["active"] and E2["auto_trades_today"] < 1 and len(SPOT_HISTORY) >= 4 and vix <= 17.5:
         ema_fast = sum(SPOT_HISTORY[-4:]) / 4.0
@@ -122,13 +117,13 @@ def check_auto_engine2_and_guards(now_ist, spot, vix):
             s_leg, b_leg = f"{atm + 200}CE", f"{atm + 300}CE"
             E2.update({"active": True, "details": f"AUTO SELL {s_leg} / BUY {b_leg}", "auto_trades_today": 1})
             E2["charges"] += 38.0
-            send_telegram(f"⚡ *AUTO-ENTRY EXECUTED (Engine 2 — Bearish Breakdown):*\n• 1️⃣ BUY Hedge: `{b_leg}` | 2️⃣ SELL: `{s_leg}`\n• NIFTY: `{spot}` (5M Drop: `{move_5m:.1f} pts`) | SL: `-₹1,200` | Target: `+₹1,000`")
+            send_telegram(f"⚡ *AUTO-ENTRY EXECUTED (Engine 2 — Bearish Breakdown):*\n• 1️⃣ BUY Hedge: `{b_leg}` | 2️⃣ SELL: `{s_leg}`\n• NIFTY: `{spot}` | SL: `-₹1,200` | Target: `+₹1,000`")
 
         elif spot > ema_fast and move_5m >= 40:
             s_leg, b_leg = f"{atm - 200}PE", f"{atm - 300}PE"
             E2.update({"active": True, "details": f"AUTO SELL {s_leg} / BUY {b_leg}", "auto_trades_today": 1})
             E2["charges"] += 38.0
-            send_telegram(f"⚡ *AUTO-ENTRY EXECUTED (Engine 2 — Bullish Breakout):*\n• 1️⃣ BUY Hedge: `{b_leg}` | 2️⃣ SELL: `{s_leg}`\n• NIFTY: `{spot}` (5M Jump: `+{move_5m:.1f} pts`) | SL: `-₹1,200` | Target: `+₹1,000`")
+            send_telegram(f"⚡ *AUTO-ENTRY EXECUTED (Engine 2 — Bullish Breakout):*\n• 1️⃣ BUY Hedge: `{b_leg}` | 2️⃣ SELL: `{s_leg}`\n• NIFTY: `{spot}` | SL: `-₹1,200` | Target: `+₹1,000`")
 
 def handle_cmd(text):
     parts = text.split()
@@ -136,7 +131,6 @@ def handle_cmd(text):
         return
     cmd = parts[0]
 
-    # /PNL -> ત્રણેય એન્જિનનો અલગ-અલગ હિસાબ
     if cmd in ["/PNL", "/STATUS", "/START"]:
         spot, vix = fetch_market()
         e1_net = E1["booked_gross"] - E1["charges"]
@@ -156,7 +150,6 @@ def handle_cmd(text):
             f"💰 *Combined Total:* Gross `₹{tot_gross:+.0f}` | Net `₹{tot_net:+.0f}`"
         )
 
-    # /IC BUY_PE SELL_PE SELL_CE BUY_CE (Engine 1 — 300-Pt Wing ફરજિયાત)
     elif cmd == "/IC" and len(parts) == 5:
         w_pe = abs(extract_num(parts[2]) - extract_num(parts[1]))
         w_ce = abs(extract_num(parts[3]) - extract_num(parts[4]))
@@ -168,14 +161,12 @@ def handle_cmd(text):
         E1["charges"] += 70.0
         send_telegram(f"✅ *Engine 1 Iron Condor (300-Pt) એન્ટ્રી સફળ:*\n`{E1['details']}`")
 
-    # /STIER BUY_IN_1 SELL_MID_2 BUY_OUT_1 (Engine 3 — S-Tier 1:2 Hedged Ratio)
     elif cmd == "/STIER" and len(parts) == 4:
         E3["active"] = True
         E3["details"] = f"BUY 1x {parts[1]} | SELL 2x {parts[2]} | BUY 1x {parts[3]}"
         E3["charges"] += 50.0
         send_telegram(f"🏆 *Engine 3 (S-Tier 1:2 Ratio) એન્ટ્રી સફળ (PAPER):*\n`{E3['details']}`\n• 1️⃣ પહેલા BUY હેજ | 2️⃣ પછી 2 Lots SELL")
 
-    # /SPREAD SELL_LEG BUY_LEG (Engine 2 — 100-Pt Wing ફરજિયાત)
     elif cmd == "/SPREAD" and len(parts) == 3:
         w = abs(extract_num(parts[1]) - extract_num(parts[2]))
         if w != 100:
@@ -199,7 +190,9 @@ def run_main():
     spot, vix = fetch_market()
     send_telegram(f"🚀 *AI 3-Engine Option Brain શરૂ!*\n• Live NIFTY: `{spot}` | VIX: `{vix}`\n• E2 Auto-Breakout + Mandatory Auto-Exits + S-Tier Lab તૈયાર.")
     last_5m = -1
-    sent_0930 = sent_1450 = sent_1510 = False
+    sent_0930 = False
+    sent_1450 = False
+    sent_1510 = False
 
     while True:
         now = datetime.datetime.now(IST)
@@ -222,3 +215,19 @@ def run_main():
 
         if datetime.time(14, 50) <= t < datetime.time(14, 55) and not sent_1450:
             spot, vix = fetch_market()
+            send_telegram(f"📊 *02:50 PM CHECK-IN:* Live NIFTY `{spot}` | VIX `{vix}` | જાન્યુઆરી Expiry માટે E1 (`/ic`) & E3 (`/stier`) ચેક કરવા Sahi App ચાર્ટ મોકલો.")
+            sent_1450 = True
+
+        if datetime.time(15, 10) <= t < datetime.time(15, 15) and not sent_1510:
+            if E2["active"]:
+                auto_exit_e2("03:10 PM MANDATORY INTRADAY CUTOFF")
+            else:
+                send_telegram("⏰ *03:10 PM:* Engine 2 માં કોઈ ઓપન પોઝિશન નથી.")
+            sent_1510 = True
+
+        try:
+            url = f"{TG_BASE_URL}/getUpdates?offset={LAST_UPDATE_ID + 1}&timeout=2"
+            res = requests.get(url, timeout=5).json()
+            for upd in res.get("result", []):
+                LAST_UPDATE_ID = upd["update_id"]
+                msg = upd.get("message", {})
