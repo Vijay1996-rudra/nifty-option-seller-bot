@@ -1,8 +1,4 @@
-import os
-import time
-import datetime
-import pytz
-import requests
+import os, time, datetime, pytz, requests
 
 PAPER_TRADE = True
 LOT_SIZE = 65
@@ -21,12 +17,10 @@ E3 = {"active": False, "details": "NONE", "booked_gross": 0.0, "charges": 0.0}
 STATE = {"0930": False, "1450": False, "1510": False, "last_5m": -1}
 
 def send_telegram(msg):
-    if not TG_TOKEN:
-        return
+    if not TG_TOKEN: return
     try:
         requests.post(f"{TG_BASE_URL}/sendMessage", json={"chat_id": AUTHORIZED_CHAT_ID, "text": f"🧠 *[AI 6-FACTOR BRAIN 4.1]*\n{msg}", "parse_mode": "Markdown"}, timeout=10)
-    except Exception:
-        pass
+    except Exception: pass
 
 def fetch_5m_candles_and_vix():
     closes, spot, vix = [], 25333.15, 12.57
@@ -37,30 +31,24 @@ def fetch_5m_candles_and_vix():
             res = r1.json()["chart"]["result"][0]
             spot = round(float(res["meta"].get("regularMarketPrice", spot)), 2)
             closes = [round(float(c), 2) for c in res["indicators"]["quote"][0].get("close", []) if c is not None]
-    except Exception:
-        pass
+    except Exception: pass
     try:
         r2 = requests.get(f"{YF_BASE_URL}%5EINDIAVIX?interval=1m&range=1d", headers=headers, timeout=5)
         if r2.ok:
             v = r2.json()["chart"]["result"][0]["meta"].get("regularMarketPrice")
-            if v:
-                vix = round(float(v), 2)
-    except Exception:
-        pass
+            if v: vix = round(float(v), 2)
+    except Exception: pass
     return spot, vix, closes
 
 def compute_ema(prices, period=20):
-    if len(prices) < period:
-        return round(sum(prices) / len(prices), 2) if prices else 25333.15
+    if len(prices) < period: return round(sum(prices) / len(prices), 2) if prices else 25333.15
     k = 2 / (period + 1)
     ema = sum(prices[:period]) / period
-    for p in prices[period:]:
-        ema = (p * k) + (ema * (1 - k))
+    for p in prices[period:]: ema = (p * k) + (ema * (1 - k))
     return round(ema, 2)
 
 def compute_rsi(prices, period=14):
-    if len(prices) <= period:
-        return 50.0
+    if len(prices) <= period: return 50.0
     gains = [max(prices[i] - prices[i - 1], 0) for i in range(1, len(prices))]
     losses = [max(prices[i - 1] - prices[i], 0) for i in range(1, len(prices))]
     avg_g, avg_l = sum(gains[-period:]) / period, sum(losses[-period:]) / period
@@ -70,22 +58,14 @@ def run_6_factor_analysis(spot, vix, closes):
     ema20, rsi14 = compute_ema(closes, 20), compute_rsi(closes, 14)
     move_5m = round(closes[-1] - closes[-2], 2) if len(closes) >= 2 else 0.0
     score, direction, notes = 0, "NEUTRAL", []
-    if spot > KEY_ZONES["res_top"]:
-        score += 25; direction = "BULLISH"; notes.append("Res Break (>25375)")
-    elif spot < KEY_ZONES["sup_bot"]:
-        score += 25; direction = "BEARISH"; notes.append("Sup Break (<25190)")
-    else:
-        notes.append("Air Zone (25190-25375)")
-    if (direction == "BULLISH" and spot > ema20) or (direction == "BEARISH" and spot < ema20):
-        score += 20; notes.append("EMA20 Match")
-    if (direction == "BULLISH" and move_5m >= 20) or (direction == "BEARISH" and move_5m <= -20):
-        score += 20; notes.append(f"5M Move ({move_5m:+.1f})")
-    if (direction == "BULLISH" and 52 <= rsi14 <= 74) or (direction == "BEARISH" and 26 <= rsi14 <= 48):
-        score += 15; notes.append(f"RSI ({rsi14}) OK")
-    if vix <= 17.5:
-        score += 20; notes.append(f"VIX ({vix}) Safe")
-    else:
-        notes.append(f"HIGH VIX ({vix})")
+    if spot > KEY_ZONES["res_top"]: score += 25; direction = "BULLISH"; notes.append("Res Break (>25375)")
+    elif spot < KEY_ZONES["sup_bot"]: score += 25; direction = "BEARISH"; notes.append("Sup Break (<25190)")
+    else: notes.append("Air Zone (25190-25375)")
+    if (direction == "BULLISH" and spot > ema20) or (direction == "BEARISH" and spot < ema20): score += 20; notes.append("EMA20 Match")
+    if (direction == "BULLISH" and move_5m >= 20) or (direction == "BEARISH" and move_5m <= -20): score += 20; notes.append(f"5M Move ({move_5m:+.1f})")
+    if (direction == "BULLISH" and 52 <= rsi14 <= 74) or (direction == "BEARISH" and 26 <= rsi14 <= 48): score += 15; notes.append(f"RSI ({rsi14}) OK")
+    if vix <= 17.5: score += 20; notes.append(f"VIX ({vix}) Safe")
+    else: notes.append(f"HIGH VIX ({vix})")
     return score, direction, ema20, rsi14, " | ".join(notes)
 
 def extract_num(s):
@@ -124,8 +104,7 @@ def evaluate_market(now_ist):
 
 def handle_cmd(text):
     parts = text.split()
-    if not parts:
-        return
+    if not parts: return
     cmd = parts[0]
     if cmd == "/SCAN":
         spot, vix, closes = fetch_5m_candles_and_vix()
@@ -138,8 +117,7 @@ def handle_cmd(text):
         send_telegram(f"📊 *3-ENGINE P&L REPORT*\n• NIFTY: `{spot}` | VIX: `{vix}`\n1️⃣ *E1:* `{E1['details']}` | Net: `₹{e1_n:+.0f}`\n2️⃣ *E2:* `{E2['details']}` | Net: `₹{e2_n:+.0f}`\n3️⃣ *E3 (S-Tier):* `{E3['details']}` | Net: `₹{e3_n:+.0f}`\n💰 *Total Net:* `₹{e1_n + e2_n + e3_n:+.0f}`")
     elif cmd == "/IC" and len(parts) == 5:
         if abs(extract_num(parts[2]) - extract_num(parts[1])) != 300 or abs(extract_num(parts[3]) - extract_num(parts[4])) != 300:
-            send_telegram("🚫 *REJECTED:* Engine 1 માં `300-Pt Wing` ફરજિયાત છે!")
-            return
+            send_telegram("🚫 *REJECTED:* Engine 1 માં `300-Pt Wing` ફરજિયાત છે!"); return
         E1.update({"active": True, "short_pe": extract_num(parts[2]), "short_ce": extract_num(parts[3]), "details": f"BUY {parts[1]} | SELL {parts[2]} | SELL {parts[3]} | BUY {parts[4]}", "charges": E1["charges"] + 70.0})
         send_telegram(f"✅ *E1 Iron Condor સફળ:* `{E1['details']}`")
     elif cmd == "/STIER" and len(parts) == 4:
@@ -147,18 +125,13 @@ def handle_cmd(text):
         send_telegram(f"🏆 *E3 (S-Tier 1:2 Ratio) સફળ:* `{E3['details']}`")
     elif cmd == "/SPREAD" and len(parts) == 3:
         if abs(extract_num(parts[1]) - extract_num(parts[2])) != 100:
-            send_telegram("🚫 *REJECTED:* Engine 2 માં `100-Pt Wing` ફરજિયાત છે!")
-            return
+            send_telegram("🚫 *REJECTED:* Engine 2 માં `100-Pt Wing` ફરજિયાત છે!"); return
         E2.update({"active": True, "details": f"SELL {parts[1]} / BUY {parts[2]}", "charges": E2["charges"] + 38.0})
         send_telegram(f"✅ *E2 Credit Spread સફળ:* `{E2['details']}`")
-    elif cmd == "/EXIT_E1":
-        auto_exit_e1("MANUAL")
-    elif cmd == "/EXIT":
-        auto_exit_e2("MANUAL")
-    elif cmd == "/EXIT_S":
-        auto_exit_e3("MANUAL")
-    else:
-        send_telegram("ℹ️ *કમાન્ડ્સ:* `/scan`, `/pnl`, `/ic`, `/stier`, `/spread`, `/exit_e1`, `/exit`, `/exit_s`")
+    elif cmd == "/EXIT_E1": auto_exit_e1("MANUAL")
+    elif cmd == "/EXIT": auto_exit_e2("MANUAL")
+    elif cmd == "/EXIT_S": auto_exit_e3("MANUAL")
+    else: send_telegram("ℹ️ *કમાન્ડ્સ:* `/scan`, `/pnl`, `/ic`, `/stier`, `/spread`, `/exit_e1`, `/exit`, `/exit_s`")
 
 def poll_tg():
     global LAST_UPDATE_ID
@@ -169,16 +142,13 @@ def poll_tg():
             msg = upd.get("message", {})
             if str(msg.get("chat", {}).get("id", "")).strip() == AUTHORIZED_CHAT_ID:
                 txt = msg.get("text", "").strip().upper()
-                if txt.startswith("/"):
-                    handle_cmd(txt)
-    except Exception:
-        pass
+                if txt.startswith("/"): handle_cmd(txt)
+    except Exception: pass
 
 def step_tick(now):
     t = now.time()
     if now.minute % 5 == 0 and now.minute != STATE["last_5m"]:
-        STATE["last_5m"] = now.minute
-        evaluate_market(now)
+        STATE["last_5m"] = now.minute; evaluate_market(now)
     if datetime.time(9, 30) <= t < datetime.time(9, 35) and not STATE["0930"]:
         s, v, c = fetch_5m_candles_and_vix()
         sc, d, e, r, _ = run_6_factor_analysis(s, v, c)
@@ -189,3 +159,7 @@ def step_tick(now):
         send_telegram(f"📊 *02:50 PM CHECK-IN:* NIFTY `{s}` | VIX `{v}` | જાન્યુઆરી Expiry માટે E1 (`/ic`) & E3 (`/stier`) ચેક કરવા Sahi App ચાર્ટ મોકલો.")
         STATE["1450"] = True
     if datetime.time(15, 10) <= t < datetime.time(15, 15) and not STATE["1510"]:
+        auto_exit_e2("03:10 PM MANDATORY CUTOFF") if E2["active"] else send_telegram("⏰ *03:10 PM:* E2 માં કોઈ પોઝિશન નથી.")
+        STATE["1510"] = True
+
+spot, vix, _ = fetch_5m_candles_and_vix()
