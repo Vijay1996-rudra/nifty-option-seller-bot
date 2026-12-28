@@ -4,9 +4,8 @@ PAPER_TRADE = True
 LOT_SIZE = 65
 TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 AUTHORIZED_CHAT_ID = str(os.getenv("TELEGRAM_CHAT_ID", "5869558078")).strip()
-TG_BASE_URL = "https://" + "api.telegram" + ".org/bot" + str(TG_TOKEN)
-YF_BASE_URL = "https://" + "query1.finance" + "about:sanitized"
-
+TG_BASE_URL = "https://" + "api" + ".telegram" + ".org/bot" + str(TG_TOKEN)
+YF_BASE_URL = "https://" + "query1" + ".finance" + ".yahoo" + ".com/v8/finance/chart/"
 IST = pytz.timezone('Asia/Kolkata')
 LAST_UPDATE_ID = 0
 KEY_ZONES = {"res_top": 25375.0, "sup_bot": 25190.0}
