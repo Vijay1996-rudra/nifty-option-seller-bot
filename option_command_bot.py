@@ -18,7 +18,7 @@ KEY_ZONES = {"res_top": 25375.0, "sup_bot": 25190.0}
 E1 = {"active": False, "details": "NONE", "short_pe": 0, "short_ce": 0, "booked_gross": 6396.0, "charges": 385.0, "adj_used": 0, "adj_alerted": False}
 E2 = {"active": False, "details": "NONE", "booked_gross": 533.0, "charges": 162.0, "auto_trades_today": 0}
 E3 = {"active": False, "details": "NONE", "booked_gross": 0.0, "charges": 0.0}
-STATE = {"0930": False, "1450": False, "1510": False}
+STATE = {"0930": False, "1450": False, "1510": False, "last_5m": -1}
 
 def send_telegram(msg):
     if not TG_TOKEN:
@@ -174,21 +174,18 @@ def poll_tg():
     except Exception:
         pass
 
-def run_main():
-    spot, vix, _ = fetch_5m_candles_and_vix()
-    send_telegram(f"🚀 *AI 6-Factor 3-Engine Brain શરૂ!*\n• Live NIFTY: `{spot}` | VIX: `{vix}`\n• 70%+ Score Filter + `/scan` + Mandatory Auto-Exits એક્ટિવ.")
-    last_5m = -1
-    while True:
-        now = datetime.datetime.now(IST)
-        t = now.time()
-        if t >= datetime.time(15, 20):
-            send_telegram("🛑 *03:20 PM:* માર્કેટ બંધ. AI બોટ ઓટો-સ્ટોપ.")
-            break
-        if now.minute % 5 == 0 and now.minute != last_5m:
-            last_5m = now.minute
-            evaluate_market(now)
-        if datetime.time(9, 30) <= t < datetime.time(9, 35) and not STATE["0930"]:
-            s, v, c = fetch_5m_candles_and_vix()
-            sc, d, e, r, _ = run_6_factor_analysis(s, v, c)
-            send_telegram(f"📊 *09:30 AM CHECK-IN:* NIFTY `{s}` | VIX `{v}` | EMA20 `{e}` | RSI `{r}` | Score: `{sc}%` ({d})")
-            STATE["0930"] = True
+def step_tick(now):
+    t = now.time()
+    if now.minute % 5 == 0 and now.minute != STATE["last_5m"]:
+        STATE["last_5m"] = now.minute
+        evaluate_market(now)
+    if datetime.time(9, 30) <= t < datetime.time(9, 35) and not STATE["0930"]:
+        s, v, c = fetch_5m_candles_and_vix()
+        sc, d, e, r, _ = run_6_factor_analysis(s, v, c)
+        send_telegram(f"📊 *09:30 AM CHECK-IN:* NIFTY `{s}` | VIX `{v}` | EMA20 `{e}` | RSI `{r}` | Score: `{sc}%` ({d})")
+        STATE["0930"] = True
+    if datetime.time(14, 50) <= t < datetime.time(14, 55) and not STATE["1450"]:
+        s, v, _ = fetch_5m_candles_and_vix()
+        send_telegram(f"📊 *02:50 PM CHECK-IN:* NIFTY `{s}` | VIX `{v}` | જાન્યુઆરી Expiry માટે E1 (`/ic`) & E3 (`/stier`) ચેક કરવા Sahi App ચાર્ટ મોકલો.")
+        STATE["1450"] = True
+    if datetime.time(15, 10) <= t < datetime.time(15, 15) and not STATE["1510"]:
