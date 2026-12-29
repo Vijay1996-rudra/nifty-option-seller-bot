@@ -8,9 +8,9 @@ IST = pytz.timezone('Asia/Kolkata')
 LAST_ID = 0
 
 E1 = {"act": False, "det": "NONE", "pe": 0, "ce": 0, "g": 6396.0, "c": 385.0, "adj": 0, "al": False}
-E2 = {"act": False, "det": "NONE", "g": 533.0, "c": 162.0, "cnt": 0}
-E3 = {"act": False, "det": "NONE", "g": 0.0, "c": 0.0}
-ST = {"0930": False, "1450": False, "1510": False, "m5": -1}
+E2 = {"act": False, "det": "NONE", "g": 533.0, "c": 200.0, "cnt": 0}
+E3 = {"act": True, "det": "BUY 1x 25250 | SELL 2x 25400 | BUY 1x 25550", "g": 0.0, "c": 50.0}
+ST = {"0930": False, "1450": False, "1510": False, "1519": False, "m5": -1}
 
 def tg(msg):
     if TG_TOKEN:
@@ -18,7 +18,7 @@ def tg(msg):
         except Exception: pass
 
 def market():
-    cls, spot, vix = [], 25333.15, 12.57
+    cls, spot, vix = [], 25184.95, 13.16
     h = {"User-Agent": "Mozilla/5.0"}
     try:
         r = requests.get(f"{YF_HOST}%5ENSEI?interval=5m&range=1d", headers=h, timeout=6).json()["chart"]["result"][0]
@@ -30,6 +30,17 @@ def market():
         if v: vix = round(float(v), 2)
     except Exception: pass
     return spot, vix, cls
+
+def pnl_text(title="3-ENGINE P&L"):
+    s, v, _ = market()
+    n1, n2, n3 = E1["g"]-E1["c"], E2["g"]-E2["c"], E3["g"]-E3["c"]
+    return (
+        f"{title} | NIFTY {s} | VIX {v}\n"
+        f"1) E1: {E1['det']} | Net: Rs.{n1:+.0f}\n"
+        f"2) E2: {E2['det']} | Net: Rs.{n2:+.0f}\n"
+        f"3) E3 (S-Tier): {E3['det']} | Net: Rs.{n3:+.0f}\n"
+        f"Total Net: Rs.{n1+n2+n3:+.0f}"
+    )
 
 def analyze(spot, vix, cls):
     ema = round(sum(cls[-20:]) / len(cls[-20:]), 2) if cls else spot
@@ -54,9 +65,7 @@ def cmd_run(txt):
         sc, dr, ema = analyze(s, v, cls)
         tg(f"6-FACTOR SCAN: NIFTY {s} | VIX {v} | EMA20 {ema}\nScore: {sc}% ({dr}) -> {'TRADE READY' if sc >= 70 else 'NO TRADE'}")
     elif c in ["/PNL", "/STATUS", "/START"]:
-        s, v, _ = market()
-        n1, n2, n3 = E1["g"]-E1["c"], E2["g"]-E2["c"], E3["g"]-E3["c"]
-        tg(f"3-ENGINE P&L | NIFTY {s} | VIX {v}\n1) E1: {E1['det']} | Net: Rs.{n1:+.0f}\n2) E2: {E2['det']} | Net: Rs.{n2:+.0f}\n3) E3 (S-Tier): {E3['det']} | Net: Rs.{n3:+.0f}\nTotal Net: Rs.{n1+n2+n3:+.0f}")
+        tg(pnl_text("3-ENGINE LIVE P&L"))
     elif c == "/IC" and len(p) == 5:
         if abs(num(p[2])-num(p[1])) != 300 or abs(num(p[3])-num(p[4])) != 300: tg("REJECTED: E1 ma 300-Pt Wing farjiyat che!"); return
         E1.update({"act": True, "pe": num(p[2]), "ce": num(p[3]), "det": f"BUY {p[1]} | SELL {p[2]} | SELL {p[3]} | BUY {p[4]}", "c": E1["c"]+70})
@@ -97,6 +106,9 @@ def tick(now):
         if E2["act"]: E2["act"], E2["det"] = False, "AUTO-CLOSED 3:10PM"; tg("03:10 PM MANDATORY AUTO-EXIT: E2 Closed!")
         else: tg("03:10 PM: E2 ma koi position nathi.")
         ST["1510"] = True
+    if datetime.time(15,19) <= t < datetime.time(15,20) and not ST["1519"]:
+        tg(pnl_text("03:19 PM AUTO-EOD REPORT"))
+        ST["1519"] = True
 
 s0, v0, _ = market()
 tg(f"AI 6-Factor 3-Engine Brain Sharu! NIFTY {s0} | VIX {v0}")
