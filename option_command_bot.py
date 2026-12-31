@@ -139,7 +139,7 @@ def cmd_run(txt):
         tg(f"🛑 E3 Closed! Booked MTM: Rs.{m:+.0f}")
     else: tg("Commands: /scan, /pnl, /ic, /stier, /spread, /exit_e1, /exit, /exit_s")
 
-def def tick(now):
+def tick(now):
     t = now.time()
     if now.minute % 5 == 0 and now.minute != ST["m5"]:
         ST["m5"] = now.minute
@@ -166,3 +166,26 @@ def def tick(now):
             tg(f"🛑 03:10 PM AUTO-EXIT E2! Booked: Rs.{m:+.0f}")
         ST["1510"] = True
     if datetime.time(15,19) <= t < datetime.time(15,20) and not ST["1519"]:
+        tg(pnl_text("03:19 PM AUTO-EOD REPORT"))
+        ST["1519"] = True
+
+d0 = market()
+tg(f"AI 6-Factor 3-Engine Brain 4.3 Sharu! NIFTY {d0['spot']} | VIX {d0['vix']}")
+while True:
+    now = datetime.datetime.now(IST)
+    if now.time() >= datetime.time(15, 20):
+        tg("03:20 PM: Market Bandh. Bot Auto-Stop.")
+        break
+    tick(now)
+    try:
+        res = requests.get(f"{TG_BASE}/getUpdates?offset={LAST_ID+1}&timeout=2", timeout=5).json()
+        for u in res.get("result", list()):
+            LAST_ID = u["update_id"]
+            m = u.get("message", dict())
+            if str(m.get("chat", dict()).get("id", "")).strip() == CHAT_ID:
+                tx = m.get("text", "").strip().upper()
+                if tx.startswith("/"):
+                    cmd_run(tx)
+    except Exception:
+        pass
+    time.sleep(3)
