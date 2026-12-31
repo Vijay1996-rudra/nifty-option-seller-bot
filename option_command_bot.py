@@ -139,7 +139,7 @@ def cmd_run(txt):
         tg(f"🛑 E3 Closed! Booked MTM: Rs.{m:+.0f}")
     else: tg("Commands: /scan, /pnl, /ic, /stier, /spread, /exit_e1, /exit, /exit_s")
 
-def tick(now):
+def def tick(now):
     t = now.time()
     if now.minute % 5 == 0 and now.minute != ST["m5"]:
         ST["m5"] = now.minute
